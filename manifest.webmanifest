@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "Kerala Trip Map",
+  "short_name": "Kerala Trip",
+  "description": "Offline route map of a four-day Kerala trip, with roads, stops, day plans and useful places.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b5f70",
+  "theme_color": "#0b5f70",
+  "categories": ["travel", "navigation"],
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "screenshots": [
+    {"src": "screenshots/phone.png", "sizes": "824x1678", "type": "image/png", "form_factor": "narrow", "label": "Route on a phone"},
+    {"src": "screenshots/desktop.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "Route and day plan"}
+  ]
+}
