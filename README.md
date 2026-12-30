@@ -5,6 +5,7 @@ An installable, offline route map of a four-day Kerala trip: Trivandrum, Kovalam
 - 19 numbered stops with day plans, distances and a checklist
 - Roads, railway, lakes, beaches and villages, all stored in the app
 - About 2,800 useful places: food, petrol, ATMs, hospitals, toilets, sights and more
+- **My location** follows you on the map using the phone's GPS, with or without a network
 - Works without internet after the first visit
 
 **Install:** open the site, then use the *Install app* button (Android, desktop) or Safari → Share → *Add to Home Screen* (iPhone).
