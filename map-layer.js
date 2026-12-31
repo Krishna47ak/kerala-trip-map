@@ -31,7 +31,8 @@ const PL=D.places.map(([n,x,y,r,st])=>({n,x:px(x),y:py(y),r,st})),WL=D.waters.ma
 const POI=D.poi.map(([id,k,name,lon,lat,note])=>({id,k,name,at:[lon,lat],note,x:px(lon),y:py(lat)}));
 const PC=new Map();for(const p of POI){const k=(p.x>>4)+','+(p.y>>4);(PC.get(k)||PC.set(k,[]).get(k)).push(p)}
 
-let on={roads:1,names:1};KINDS.forEach(k=>on[k[0]]=k[0]==='police'||k[0]==='temple'?0:1);
+let on={focus:0,roads:1,names:1};                          // focus: main route only, no useful places or small streets
+KINDS.forEach(k=>on[k[0]]=k[0]==='police'||k[0]==='temple'?0:1);
 try{Object.assign(on,JSON.parse(localStorage.getItem('kerala-map-layers')||'{}'))}catch(e){}
 const cv=document.getElementById('base'),g=cv.getContext('2d'),probe=document.createElement('i');probe.hidden=true;document.body.append(probe);
 let C={},SP=[],shown=[];
@@ -55,8 +56,8 @@ function draw({k,ox,oy,W,H,free,boxes,sb}){
  water.forEach((w,n)=>{if(k>[0,1.5,9][n])fill(w,C.lake)});
  if(on.roads){
   const t=(a,b,lo,hi)=>lo+(hi-lo)*Math.max(0,Math.min(1,(Math.log(k)-Math.log(a))/(Math.log(b)-Math.log(a))));
-  if(k>30){g.setLineDash([4/k,3/k]);line(roads[5],C.r4,1.4);g.setLineDash([])}
-  if(k>7){const w=t(7,120,.7,7);if(k>30)line(roads[4],C.case,w+1.6);line(roads[4],k>30?C.r3:C.r4,w)}
+  if(!on.focus&&k>30){g.setLineDash([4/k,3/k]);line(roads[5],C.r4,1.4);g.setLineDash([])}
+  if(!on.focus&&k>7){const w=t(7,120,.7,7);if(k>30)line(roads[4],C.case,w+1.6);line(roads[4],k>30?C.r3:C.r4,w)}
   if(k>3.2){const w=t(3.2,120,.8,10);if(k>14)line(roads[3],C.case,w+1.8);line(roads[3],k>14?C.r3:C.r4,w)}
   const w2=t(.6,120,.7,12),w0=t(.6,120,1.3,14);if(k>4){line(roads[2],C.case,w2+2);line(roads[1],C.case,w0+2);line(roads[0],C.case,w0+2)}
   if(k>1.1)line(roads[2],C.r2,w2);line(roads[1],C.r1,w0);line(roads[0],C.r0,w0+.4)}
@@ -66,13 +67,13 @@ function draw({k,ox,oy,W,H,free,boxes,sb}){
  const text=(f,s,x,y,c,halo)=>{g.font=f;g.lineWidth=3.4;g.strokeStyle=halo;g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)},put=b=>free(b)&&boxes.push(b);
  const F='"Anek Latin",system-ui,sans-serif';g.textAlign='center';
  const icon=(p,n)=>{const x=p.x*k+ox,y=p.y*k+oy;if(!put([x-10,y-10,x+10,y+10]))return;g.drawImage(SP[n],x-10,y-10,20,20);shown.push([p,x,y]);return 1};
- const pois=(ks,lab)=>{const got=[];for(let i=Math.floor(v[0])>>4;i<=v[2]/16;i++)for(let j=Math.floor(v[1])>>4;j<=v[3]/16;j++)for(const p of PC.get(i+','+j)||[])if(ks.includes(p.k)&&k>KINDS[p.k][3]&&on[KINDS[p.k][0]]&&icon(p,p.k))got.push(p);
+ const pois=(ks,lab)=>{if(on.focus)return;const got=[];for(let i=Math.floor(v[0])>>4;i<=v[2]/16;i++)for(let j=Math.floor(v[1])>>4;j<=v[3]/16;j++)for(const p of PC.get(i+','+j)||[])if(ks.includes(p.k)&&k>KINDS[p.k][3]&&on[KINDS[p.k][0]]&&icon(p,p.k))got.push(p);
   if(k<lab)return;const f='500 12px '+F;for(const p of got){const x=p.x*k+ox,y=p.y*k+oy,s=p.name.length>26?p.name.slice(0,25)+'…':p.name,w=tw(f,s);if(put([x+11,y-8,x+15+w,y+8])){g.textAlign='left';text(f,s,x+13,y+1,css.k[p.k],C.land)}else if(put([x-w/2-1,y+10,x+w/2+1,y+25])){g.textAlign='center';text(f,s,x,y+18,css.k[p.k],C.land)}}g.textAlign='center'};
  const vis=p=>p.x>v[0]&&p.x<v[2]&&p.y>v[1]&&p.y<v[3];
- const names=(lo,hi)=>{if(on.names)for(const p of PL){if(p.r<lo||p.r>hi||!vis(p)||k<[0,1.1,3.4,7,14][p.r])continue;const f=(p.r<2?'600 14px ':p.r<3?'500 13px ':'500 12px ')+F,s=p.st?p.n.replace(/ (railway )?station$/i,'')+' station':p.n,w=tw(f,s),x=p.x*k+ox,y=p.y*k+oy;if(put([x-w/2-3,y-9,x+w/2+3,y+9]))text(f,s,x,y+1,p.r<2?C.ink:C.soft,C.land)}};
+ const names=(lo,hi)=>{if(on.names)for(const p of PL){if(p.r<lo||p.r>hi||on.focus&&p.r>2||!vis(p)||k<[0,1.1,3.4,7,14][p.r])continue;const f=(p.r<2?'600 14px ':p.r<3?'500 13px ':'500 12px ')+F,s=p.st?p.n.replace(/ (railway )?station$/i,'')+' station':p.n,w=tw(f,s),x=p.x*k+ox,y=p.y*k+oy;if(put([x-w/2-3,y-9,x+w/2+3,y+9]))text(f,s,x,y+1,p.r<2?C.ink:C.soft,C.land)}};
  if(on.names)for(const p of WL){if(!vis(p)||k<(p.r?9:2.2))continue;const f='italic 500 13px '+F,w=tw(f,p.n),x=p.x*k+ox,y=p.y*k+oy;if(put([x-w/2-3,y-9,x+w/2+3,y+9]))text(f,p.n,x,y+1,C.wtx,C.lake)}
  names(0,2);pois([0,2,4,5,8,6],26);names(3,4);pois([1,3,7],34);
- if(on.roads&&k>5){let n=0;const last=new Map();for(const [c,s,x,y,a,ref] of RL){if(n>60)break;if(c>2&&k<45||c>3&&k<80||x<v[0]||x>v[2]||y<v[1]||y>v[3])continue;const X=x*k+ox,Y=y*k+oy,o=last.get(s);if(o&&o.some(q=>Math.hypot(q[0]-X,q[1]-Y)<260))continue;
+ if(on.roads&&k>5){let n=0;const last=new Map();for(const [c,s,x,y,a,ref] of RL){if(n>60)break;if(on.focus&&c>2||c>2&&k<45||c>3&&k<80||x<v[0]||x>v[2]||y<v[1]||y>v[3])continue;const X=x*k+ox,Y=y*k+oy,o=last.get(s);if(o&&o.some(q=>Math.hypot(q[0]-X,q[1]-Y)<260))continue;
    const f=(ref?'700 11px ':'500 12px ')+F,w=tw(f,s);let t=a;if(t>Math.PI/2)t-=Math.PI;if(t<-Math.PI/2)t+=Math.PI;if(ref||c<3&&s.length<8)t=0;const hw=Math.abs(Math.cos(t))*w/2+Math.abs(Math.sin(t))*7+4,hh=Math.abs(Math.sin(t))*w/2+Math.abs(Math.cos(t))*7+2;if(!put([X-hw,Y-hh,X+hw,Y+hh]))continue;
    n++;(o||last.set(s,[]).get(s)).push([X,Y]);g.save();g.translate(X,Y);g.rotate(t);if(t===0&&(ref||s.length<8)){g.fillStyle=C.shb;g.beginPath();g.roundRect(-w/2-5,-8,w+10,16,4);g.fill();g.fillStyle=C.sht;g.font=f;g.fillText(s,0,1)}else text(f,s,0,1,C.soft,C.r3);g.restore()}}
  // scale bar
