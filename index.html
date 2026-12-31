@@ -76,7 +76,7 @@ main{display:grid}
 .zoom{position:absolute;right:12px;top:12px;display:grid;border-radius:10px;overflow:hidden;box-shadow:0 2px 8px #0004}
 .zoom button{width:44px;height:44px;border:0;background:var(--bg);font-size:22px;font-weight:600;line-height:1}
 .zoom button+button{border-top:1px solid var(--line)}
-#now{position:absolute;left:12px;top:12px;max-width:min(300px,calc(100% - 84px));background:var(--bg);border-radius:14px;padding:10px 14px 11px;box-shadow:0 2px 10px #0004;display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:center}
+#now{position:absolute;left:12px;top:12px;max-width:min(340px,calc(100% - 84px));background:var(--bg);border-radius:14px;padding:10px 14px 11px;box-shadow:0 2px 10px #0004;display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:center}
 #now .num{grid-row:span 2;font-size:28px;font-weight:700;min-width:44px;height:44px;border-radius:22px;display:grid;place-items:center;color:var(--on);background:var(--c,var(--head))}
 #now b{font-size:17px;line-height:1.2}#now span{color:var(--soft);font-size:14px;line-height:1.3}
 #ctl{position:absolute;left:12px;right:12px;bottom:12px;background:var(--bg);border-radius:14px;box-shadow:0 2px 10px #0004;padding:8px;display:flex;gap:6px;align-items:center}
@@ -105,6 +105,7 @@ main{display:grid}
 <div id="inst" hidden><button id="insgo"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>Install app</button><button id="insx" aria-label="Hide the install button"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <button id="loc" data-s="off"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span>My location</span></button>
 <div id="toast" role="status" hidden></div>
+<dialog id="pv" aria-label="Photos"><div class="pt"><b id="pn"></b><span id="pc"></span><button id="px" aria-label="Close photos"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="ps" tabindex="0"></div><button class="pa" id="pl" aria-label="Previous photo"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="pa" id="pr" aria-label="Next photo"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></dialog>
 <div id="ctl"><button id="prev" aria-label="Back to the previous stop"><svg viewBox="0 0 24 24"><path d="M11 5l-7 7 7 7v-4.500h9v-5h-9z"/></svg></button><button id="next"><span id="nx"></span><svg viewBox="0 0 24 24"><path d="M13 5l7 7-7 7v-4.500H4v-5h9z"/></svg></button><span id="cnt"></span></div>
 </section>
 <style>
@@ -157,6 +158,11 @@ footer p{margin:0 0 6px}footer a{color:inherit}
 #toast{position:absolute;left:50%;transform:translateX(-50%);bottom:142px;width:max-content;max-width:calc(100% - 24px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 16px;box-shadow:0 4px 18px #0005;z-index:7;display:flex;gap:14px;align-items:center}#toast button{border:0;background:transparent;font-weight:700;min-height:32px;text-decoration:underline}
 #loc{position:absolute;right:12px;bottom:90px;z-index:3;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border:0;border-radius:22px;background:var(--bg);box-shadow:0 2px 10px #0005;font-weight:600}#loc svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #loc[data-s=find],#loc[data-s=lost],#loc[data-s=pause]{color:light-dark(#1259b8,#8dbdff)}#loc[data-s=follow]{background:#1259b8;color:#fff}#loc[data-s=follow] circle{fill:currentColor}#loc[data-s=find] svg,#loc[data-s=lost] svg{animation:seek 1.2s ease-in-out infinite alternate}@keyframes seek{to{opacity:.25}}
+.phs{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;margin:10px -18px 8px;padding:0 18px 4px;scrollbar-width:none}.phs button{flex:none;width:min(230px,66%);aspect-ratio:3/2;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--line);scroll-snap-align:center}.phs button:only-child{width:100%;max-width:340px}.phs img{width:100%;height:100%;object-fit:cover;display:block}
+#pv{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#071214;color:#fff}#pv[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}#pv::backdrop{background:#071214}
+.pt{display:flex;align-items:center;gap:12px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px 18px}.pt b{flex:1;font-size:18px;line-height:1.2}.pt span{color:#a9c3c4;font-variant-numeric:tabular-nums}#pv button{width:44px;height:44px;border:0;border-radius:22px;background:transparent;color:#fff;display:grid;place-items:center}#pv svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#ps{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;outline:0}#ps figure{flex:none;width:100%;height:100%;margin:0;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));scroll-snap-align:center;scroll-snap-stop:always;display:grid;grid-template-rows:minmax(0,1fr) auto}#ps img{width:100%;height:100%;object-fit:contain}#ps figcaption{padding:10px 18px 0;text-align:center;font-size:15px}#ps small{display:block;color:#a9c3c4;font-size:14px}#ps a{color:inherit}#ps .no{display:grid;place-items:center;color:#a9c3c4;padding:20px;text-align:center}
+#pv .pa{position:absolute;top:calc(50% - 22px);background:#0009}#pl{left:10px}#pr{right:10px}#pv .pa[hidden]{display:none}@media(hover:none){#pv .pa{display:none}}
 #me .old .dot,#me .old .acc,#me .old .dir{fill:#6b777b}#me .dir{fill:#1668d8;stroke:#fff;stroke-width:1.5;stroke-linejoin:round}
 #me .acc{fill:#1668d8;opacity:.16}#me .ring{fill:#fff}#me .dot{fill:#1668d8}#me{pointer-events:none}
 .appbox{margin:14px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px}.appbox button{padding:0}
@@ -479,6 +485,7 @@ window.SUB=[["Easy to walk, and shorter on foot than by road",[["H","Quick stop.
 ["Go through Kundara. Do not cross at Perumon",[["Hindustan Petroleum, Edava","Refuel, or fill up the evening before"],["Paravur bus stand","Tea stop in Paravur town"],["Kundara station","Turn here for Munroe Island"]]],
 ["Skip the stops if you want lunch in Varkala at 12:00",[["Kundara station","Same way back, not across the lake"],["E","Wade in the shallow lake. About 3 hours extra"],["F","Beach and breakwater. The lighthouse is shut on Monday"]]]];
 </script>
+<script src="photos.js"></script>
 <script src="map-data.js"></script>
 <script src="map-layer.js"></script>
 <script>
@@ -811,9 +818,23 @@ function sideGuide(){
  let h='<div class="gd"><h2>Trip info</h2>'+blocks('#glance');
  for(const k in GD)if(k[0]==='#'&&k!=='#glance')h+=`<details class="grp" data-s="${k.slice(1)}" ${openI.has(k.slice(1))?'open':''}><summary>${GD[k][0][0]}${k==='#book'?`<small id="lft">${left()}</small>`:''}</summary><div class="gb">${blocks(k)}</div></details>`;
  $('side').innerHTML=h+'<p class="src">From your three plan documents, written for six people. The temple pond and palace notes were checked online on 27 December 2026.</p></div>'+foot;wire();wireGuide()}
+// ---- photos: [file, caption, author, licence, licence link, source page]
+const PH=window.PHOTOS||{},pv=$('pv'),ps=$('ps');
+const strip=k=>PH[k]?`<div class="phs">${PH[k].map((p,n)=>`<button data-ph="${n}" aria-label="Open photo ${n+1}: ${esc(p[1])}"><img src="photos/${p[0]}" alt="${esc(p[1])}" loading="lazy" decoding="async"></button>`).join('')}</div>`:'';
+const wireStrip=k=>$('side').querySelectorAll('[data-ph]').forEach(b=>{b.onclick=()=>photos(k,+b.dataset.ph);b.firstChild.onerror=()=>{b.hidden=true;b.style.display='none'}});
+const pAt=()=>Math.round(ps.scrollLeft/(ps.clientWidth||1)),pGo=n=>ps.scrollTo({left:n*ps.clientWidth,behavior:calm?'auto':'smooth'});
+const pUI=()=>{const n=pAt(),m=ps.children.length;$('pc').textContent=m>1?n+1+' of '+m:'';$('pl').hidden=n<1;$('pr').hidden=n>=m-1};
+function photos(k,n){$('pn').textContent=S[k].name;
+ ps.innerHTML=PH[k].map(p=>`<figure><img src="photos/${p[0]}" alt="${esc(p[1])}"><figcaption>${esc(p[1])}<small>${esc(p[2])}, ${p[4]?`<a href="${esc(p[4])}" target="_blank" rel="noopener">${esc(p[3])}</a>`:esc(p[3])}, <a href="${esc(p[5])}" target="_blank" rel="noopener">Wikimedia Commons</a></small></figcaption></figure>`).join('');
+ ps.querySelectorAll('img').forEach(i=>i.onerror=()=>{const d=document.createElement('div');d.className='no';d.textContent='This photo is not saved yet. Open the app once with internet.';i.replaceWith(d)});
+ pv.showModal();try{history.pushState({ph:1},'');phPushed=true}catch(e){}ps.scrollLeft=n*ps.clientWidth;ps.focus();pUI()}
+ps.onscroll=pUI;$('px').onclick=()=>pv.close();$('pl').onclick=()=>pGo(pAt()-1);$('pr').onclick=()=>pGo(pAt()+1);
+pv.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();pGo(pAt()+(e.key==='ArrowRight'?1:-1))}});
+let phPushed=false;                             // Back closes the photos first
+pv.addEventListener('close',()=>{ps.innerHTML='';if(phPushed){phPushed=false;skip++;try{history.back()}catch(e){skip--}}});
 function sideDet(){const k=det,s=S[k];let h=`<div class="gd dt" style="--c:${s?(s.o?'var(--opt)':col(s.d)):'var(--d5)'}"><div class="bk"><button id="dbk">${'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>'}Back</button></div><h2 ${s?'':'class="ts"'}>${s?esc(s.name):GD[k][0][0]}</h2>`;
- if(s)h+=`<p>${esc(s.note)}</p><div class="acts"><a class="go" style="--c:var(--d5)" target="_blank" rel="noopener" href="${esc(gmap(k))}">Google Maps ↗</a><button class="txt" id="dds">${pick?(picks.includes(k)?'Remove from route':'Add to route'):'Distance from here'}</button></div>`;
- $('side').innerHTML=h+blocks(k)+'</div>';wire();wireGuide();$('dbk').onclick=backDet;if(s)$('dds').onclick=()=>{closeDet();pick?toggle(k):setPicks([k])}}
+ if(s)h+=`${strip(k)}<p>${esc(s.note)}</p><div class="acts"><a class="go" style="--c:var(--d5)" target="_blank" rel="noopener" href="${esc(gmap(k))}">Google Maps ↗</a><button class="txt" id="dds">${pick?(picks.includes(k)?'Remove from route':'Add to route'):'Distance from here'}</button></div>`;
+ $('side').innerHTML=h+blocks(k)+'</div>';wire();wireGuide();$('dbk').onclick=backDet;wireStrip(k);if(s)$('dds').onclick=()=>{closeDet();pick?toggle(k):setPicks([k])}}
 const hist=()=>{if(detPushed)return;if(skip){after=hist;return}try{history.pushState({det:1},'');detPushed=true}catch(e){}};
 function showDet(k){det=k;if(k[0]!=='#')jump(k);det=k;side();$('side').scrollTop=0;shown='';status();if(phone.matches)sheet('full')}
 let listTop=0,listAt='peek';
@@ -837,7 +858,7 @@ function side(){
  h+=foot;
  $('side').innerHTML=h;$('opt').onchange=e=>{opt=e.target.checked;side();if(!playing)overview();kick()};
  wire();wireGuide();wireSub()}
-const foot=`<footer><p>Road distances follow real roads and are one way per leg. Traffic, diversions and the final address can add a little.</p><p>Roads, lakes, villages and useful places are saved in the app and work offline. They come from volunteers, so check before you rely on them.</p><p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Routing by OSRM. Town names from GeoNames.</p><div class="appbox" id="appbox"></div></footer>`;
+const foot=`<footer><p>Road distances follow real roads and are one way per leg. Traffic, diversions and the final address can add a little.</p><p>Roads, lakes, villages and useful places are saved in the app and work offline. They come from volunteers, so check before you rely on them.</p><p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Routing by OSRM. Town names from GeoNames. Photos from Wikimedia Commons, with the author and licence under each one.</p><div class="appbox" id="appbox"></div></footer>`;
 function wire(){
  window.appBox&&window.appBox();
  $('side').querySelectorAll('li button[data-k]').forEach(b=>b.onclick=()=>jump(b.dataset.k,b.dataset.leg===undefined?undefined:+b.dataset.leg));
@@ -911,6 +932,7 @@ function status(){
   if(here){const m=document.createElement('button');m.className='mini';m.innerHTML=pick?'Add<span class="lg"> to route</span>':'Distance<span class="lg"> from here</span>';m.setAttribute('aria-label',pick?'Add to route':'Distance from here');m.onclick=()=>pick?toggle(String(here)):setPicks([String(here)]);n.append(m)}
   const o=document.createElement('button');o.className='more';o.onclick=()=>{n.classList.toggle('open');cut()};const lk=document.createElement('div');lk.className='lk';lk.append(o);n.children[2].after(lk);
   if(loc&&has(loc)){o.remove();const w=document.createElement('button');w.className='inf';w.textContent=det===String(loc)?'Hide details':'See details';w.onclick=()=>det===String(loc)?closeDet():openDet(loc);lk.append(w)}
+  if(loc&&PH[loc]){const w=document.createElement('button');w.className='inf';w.textContent='Photos';w.onclick=()=>photos(loc,0);lk.append(w)}
   if(loc){const m=document.createElement('a');m.href=gmap(loc);m.target='_blank';m.rel='noopener';m.textContent='Google Maps ↗';m.setAttribute('aria-label','Open '+S[loc].name+' in Google Maps');lk.append(m)}n.classList.remove('open');cut()}
  // mark the row of the stop we are at or heading to
  const list=pick?pl:G,n=!g?-1:u>0?list.indexOf(g):i>0?list.indexOf(legs[i-1]):-1;let first=1;
@@ -1087,7 +1109,7 @@ const fd=$('find'),QUICK=[['Checklist','checklist'],['Trains','trains to varkala
 const shut=()=>{fd.classList.remove('on');qi.value='';web=null;sel=-1;res.hidden=true;qi.blur()};
 const closeFind=()=>{shut();if(pushed){pushed=false;skip++;try{history.back()}catch(e){skip--}}};
 const openFind=()=>{if(!fd.classList.contains('on')){fd.classList.add('on');if(phone.matches&&!pushed)try{history.pushState({find:1},'');pushed=true}catch(e){}}show()};
-addEventListener('popstate',()=>{if(skip){skip--;if(!skip&&after){const f=after;after=null;if(det)f()}return}if(pushed){pushed=false;shut()}else if(detPushed){detPushed=false;if(trail.length){showDet(trail.pop());hist()}else endDet()}});
+addEventListener('popstate',()=>{if(skip){skip--;if(!skip&&after){const f=after;after=null;if(det)f()}return}if(phPushed){phPushed=false;pv.close();return}if(pushed){pushed=false;shut()}else if(detPushed){detPushed=false;if(trail.length){showDet(trail.pop());hist()}else endDet()}});
 $('bk').onclick=closeFind;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fd.classList.contains('on'))closeFind()});
 const show=()=>{const q=qi.value.trim();if(!q){rows=[];res.innerHTML='<div class="chips">'+QUICK.map(([t,w])=>`<button data-w="${w}">${t}</button>`).join('')+'</div>';res.hidden=false;return}
