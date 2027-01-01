@@ -1,5 +1,5 @@
 // Change VERSION with every release, so installed copies fetch the new files
-const VERSION='2026-12-31-2',CACHE='kerala-trip-map-'+VERSION;
+const VERSION='2027-01-01-1',CACHE='kerala-trip-map-'+VERSION;
 const PHOTOS='kerala-trip-photos';                                               // kept between versions, filled by pwa.js
 const FILES=['./','index.html','photos.js','map-data.js','map-layer.js','pwa.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))))));

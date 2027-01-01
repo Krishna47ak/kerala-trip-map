@@ -7,6 +7,7 @@ An installable, offline route map of a four-day Kerala trip: Trivandrum, Kovalam
 - About 2,800 useful places: food, petrol, ATMs, hospitals, toilets, sights and more
 - **My location** follows you on the map using the phone's GPS, with or without a network
 - Five photos for each of the 59 places, saved for offline use (about 15 MB)
+- Opens where you left it: same day, stop, map position and open panel
 - **Route only** button that hides cafés, clinics, shops, petrol pumps and small streets
 - Works without internet after the first visit
 

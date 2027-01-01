@@ -974,7 +974,7 @@ let raf=0;function kick(){if(!raf){last=0;raf=requestAnimationFrame(tick)}}
 function tick(t){raf=0;const dt=Math.min(60,last?t-last:16);last=t;let busy=false;
  if(playing){busy=true;u+=dt/legs[i].ms;if(u>=1){u=1;setPlay(false)}status()}
  if(tgt){const a=calm?1:1-Math.exp(-dt/(playing?420:230));cam.x+=(tgt.x-cam.x)*a;cam.y+=(tgt.y-cam.y)*a;cam.z+=(tgt.z-cam.z)*a;const e=Math.exp(cam.z);if(Math.abs(tgt.x-cam.x)*e<.4&&Math.abs(tgt.y-cam.y)*e<.4&&Math.abs(tgt.z-cam.z)<.002){cam={...tgt};tgt=null}else busy=true}
- draw();if(busy)raf=requestAnimationFrame(tick);else last=0}
+ draw();if(busy)raf=requestAnimationFrame(tick);else{last=0;saveSoon()}}
 $('next').onclick=next;$('prev').onclick=prev;
 addEventListener('keydown',e=>{if(e.target.closest('input,a,summary')||e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='ArrowRight'){e.preventDefault();next()}if(e.key==='ArrowLeft'){e.preventDefault();prev()}});
 const zoom=(f,x=W/2,y=H/2)=>{const k=Math.exp(cam.z);if(track&&me){x=(me.p[0]-cam.x)*k+W/2;y=(me.p[1]-cam.y)*k+H/2}const z=Math.min(6.2,Math.max(-.6,cam.z+f)),n=Math.exp(z),wx=cam.x+(x-W/2)/k,wy=cam.y+(y-H/2)/k;follow=false;tgt=null;cam={x:wx-(x-W/2)/n,y:wy-(y-H/2)/n,z};kick()};
@@ -1024,29 +1024,32 @@ function meUI(){const st=!watch?'off':!me?'find':stale()?'lost':track?'follow':'
 async function awake(){if(!navigator.wakeLock)return;const on=track&&!!watch&&document.visibilityState==='visible';
  if(!on){if(lock){const l=lock;lock=null;l.release().catch(()=>{})}return}
  if(lock&&!lock.released)return;try{const l=await navigator.wakeLock.request('screen');if(track&&watch&&!(lock&&!lock.released))lock=l;else l.release().catch(()=>{})}catch(e){}}
-const keep=v=>{try{v?localStorage.setItem('kerala-map-track','1'):localStorage.removeItem('kerala-map-track')}catch(e){}};
-function pauseMe(){if(!track)return;track=false;keep(false);meUI();awake()}
+const keep=v=>{try{v===null?localStorage.removeItem('kerala-map-track'):localStorage.setItem('kerala-map-track',v)}catch(e){}};   // 1: follow me, 0: only show me, none: off
+let asLeft=false;                                // opened again: keep the zoom and the panels as they were
+function pauseMe(){if(!track)return;track=false;keep('0');meUI();awake()}
 const toMe=z=>{centre(me.p,z);kick()};
-function followMe(){track=true;keep(true);focus=null;found=null;spot=null;follow=false;setPlay(false);if(phone.matches&&snapAt!=='peek')sheet('peek');if(me){status();toMe(Math.max(cam.z,Math.log(W/16)))}meUI();awake()}
-function stopMe(){clearWatch();clearInterval(ageT);clearTimeout(helpT);track=false;me=null;first=true;keep(false);meUI();awake();kick()}
+function followMe(){track=true;keep('1');if(asLeft){follow=false;meUI();awake();return}focus=null;found=null;spot=null;follow=false;setPlay(false);if(phone.matches&&snapAt!=='peek')sheet('peek');if(me){status();toMe(Math.max(cam.z,Math.log(W/16)))}meUI();awake()}
+function stopMe(){clearWatch();clearInterval(ageT);clearTimeout(helpT);track=false;me=null;asLeft=false;first=true;keep(null);meUI();awake();kick()}
 function clearWatch(){clearTimeout(retry);if(watch)navigator.geolocation.clearWatch(watch);watch=0}
 function onFix(r){const c=r.coords,at=[c.longitude,c.latitude],fast=c.speed>.8&&Number.isFinite(c.heading);
  clearTimeout(helpT);
  if(at[0]<76.3||at[0]>77.5||at[1]<8.1||at[1]>9.3){stopMe();toast('You are outside the area of this map.');return}
  me={at,p:pr(at),acc:c.accuracy,t:Date.now(),dir:fast?c.heading:null};
- if(track){if(first){$('toast').hidden=true;status()}toMe(first?Math.max(cam.z,Math.log(W/16)):tgt?tgt.z:cam.z)}else kick();first=false;meUI()}
-function onErr(e){if(e.code===1){stopMe();toast('Location is blocked. Turn on Location on your phone, and allow it for this app or site.');return}
+ if(track){if(first){$('toast').hidden=true;status()}toMe(first&&!asLeft?Math.max(cam.z,Math.log(W/16)):tgt?tgt.z:cam.z)}else kick();first=asLeft=false;meUI()}
+let recheck=false;                              // a closing or hidden app can report a false "denied": ask again when it is back
+function onErr(e){if(e.code===1&&document.visibilityState==='hidden'){recheck=true;return}
+ if(e.code===1){stopMe();toast('Location is blocked. Turn on Location on your phone, and allow it for this app or site.');return}
  clearTimeout(retry);retry=setTimeout(()=>{if(watch)startWatch()},5000)}                    // no signal yet: keep trying
 // no timeout: without a network the first fix can take minutes
 function startWatch(){clearWatch();watch=navigator.geolocation.watchPosition(onFix,onErr,{enableHighAccuracy:true,maximumAge:2000})}
-function startMe(){if(!navigator.geolocation){toast('This browser cannot give your location.');return}
+function startMe(mode){asLeft=mode!==undefined;if(!navigator.geolocation){toast('This browser cannot give your location.');return}
  startWatch();clearInterval(ageT);ageT=setInterval(()=>{meUI();if(stale())kick()},5000);clearTimeout(helpT);
- helpT=setTimeout(()=>{if(watch&&!me)toast('Still looking for GPS. Check that Location is on, then go outside or near a window. With no network the first fix can take a few minutes.','OK',()=>{})},20000);followMe()}
-loc.onclick=()=>{if(!watch)startMe();else if(track||!me)stopMe();else followMe()};
+ helpT=setTimeout(()=>{if(watch&&!me)toast('Still looking for GPS. Check that Location is on, then go outside or near a window. With no network the first fix can take a few minutes.','OK',()=>{})},20000);if(mode==='0')meUI();else followMe()}
+loc.onclick=()=>{asLeft=false;if(!watch)startMe();else if(track||!me)stopMe();else followMe()};
 // phones pause GPS while the app is in the background
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&watch&&(!me||Date.now()-me.t>10000))startWatch();awake()});
-// opened again while following: carry on, if the phone already allows it
-try{if(localStorage.getItem('kerala-map-track')&&navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted'&&!watch)startMe()}).catch(()=>{})}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&watch&&(recheck||!me||Date.now()-me.t>10000)){recheck=false;startWatch()}awake()});
+// opened again with location on: carry on, if the phone already allows it
+try{const m=localStorage.getItem('kerala-map-track');if(m!==null&&navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted'&&!watch)startMe(m)}).catch(()=>{})}catch(e){}
 meUI();
 
 // "See more" shows only when the card really cuts its text
@@ -1061,13 +1064,14 @@ function place2(){                              // the same panels live in the s
  else if(sd.parentNode!==mainEl){box.append($('now'),$('ctl'));mainEl.append(sd);sd.inert=false;sd.style.paddingBottom=sh.style.transform=''}}
 function stops(){const h=mainEl.clientHeight,nav=$('tabs').offsetHeight,t=$('find').classList.contains('on')?stops.t||66:stops.t=$('find').getBoundingClientRect().bottom+6,full=Math.max(200,h-nav-t),peek=head.offsetHeight;
  return{nav,t,full,peek,half:Math.min(full,Math.max(peek+170,Math.round(h*.56)-nav))}}
+let sheetAt='';
 function sheet(to){place2();
  if(!phone.matches){cover={t:108,b:92};$('inst').style.bottom=$('loc').style.bottom=$('toast').style.bottom=$('layers').style.top='';return}
  document.body.classList.toggle('rd',to!=='peek'&&!!(det||guide));document.body.classList.toggle('ri',to!=='peek'&&(guide&&!det||!!det&&det[0]==='#'));
- const s=stops(),was=cover.b;snapAt=to;sh.style.height=s.full+'px';lastY=s.full-s[to];sh.style.transform=`translateY(${lastY}px)`;
+ const s=stops(),was=cover.b,opened=to!==sheetAt;sheetAt=snapAt=to;sh.style.height=s.full+'px';lastY=s.full-s[to];sh.style.transform=`translateY(${lastY}px)`;
  sd.inert=to==='peek';sd.style.paddingBottom=28+lastY+'px';$('grab').setAttribute('aria-expanded',to!=='peek');
  cover={t:s.t+34,b:s.nav+(to==='peek'?s.peek:s.half)+26};
- if(to!=='peek'&&!pick){const e=sd.querySelector('[aria-current=true]');if(e&&(e.offsetTop<sd.scrollTop||e.offsetTop>sd.scrollTop+s.half-s.peek-60))sd.scrollTop=e.offsetTop-70}
+ if(opened&&to!=='peek'&&!pick){const e=sd.querySelector('[aria-current=true]');if(e&&(e.offsetTop<sd.scrollTop||e.offsetTop>sd.scrollTop+s.half-s.peek-60))sd.scrollTop=e.offsetTop-70}
  $('inst').style.bottom=$('loc').style.bottom=cover.b-14+'px';$('toast').style.bottom=cover.b+38+'px';$('layers').style.top=s.t+6+'px';
  if(W&&Math.abs(was-cover.b)>4){refit();kick()}}
 const grabStart=(y,t)=>{const s=stops();drag={y,y0:lastY,s,on:false,v:0,py:y,pt:t}};
@@ -1091,7 +1095,7 @@ for(const ev of ['touchend','touchcancel'])sd.addEventListener(ev,()=>{if(drag)g
 phone.addEventListener('change',()=>{sheet(snapAt);refit();kick()});
 new ResizeObserver(()=>{if(phone.matches&&!drag)sheet(snapAt)}).observe(head);
 const refit=()=>{if(track&&me){centre(me.p,tgt?tgt.z:cam.z);return}if(!follow)return;if(spot&&S[spot])centre(S[spot].p,tgt?tgt.z:cam.z);else if(legs[i]&&(u>0||i>0))legView();else overview()};
-const size=new ResizeObserver(()=>{const first=!W;W=box.clientWidth;H=box.clientHeight;map.setAttribute('viewBox',`0 0 ${W} ${H}`);cut();if(first){sheet(snapAt);cam=fitTo(dayPts());tgt=null}else{sheet(snapAt);refit()}kick()});
+const size=new ResizeObserver(()=>{const first=!W;W=box.clientWidth;H=box.clientHeight;map.setAttribute('viewBox',`0 0 ${W} ${H}`);cut();if(first){sheet(snapAt);if(resume)putBack();else{cam=fitTo(dayPts());tgt=null}ready=true}else{sheet(snapAt);refit()}kick()});
 // ---- search: places in this file first, then OpenStreetMap when asked
 const plain=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const also={1:'thiruvananthapuram tvm railway train thampanoor bus',2:'sree padmanabha swamy',4:'aazhimala siva',5:'light house',8:'railway train sivagiri',9:'hotel room resort north cliff helipad',10:'thiruvambadi',12:'kappil lake beach edava nadayara lake',13:'paravoor mangrove',15:'surfing school black beach road',16:'janardhanaswamy',17:'ponnumthuruthu boat anjengo lake',18:'anchuthengu anjengo lake kayal cemetery',19:'aliyirakkam',20:'munro thuruthu canoe',E:'sambrani kodi',F:'tangasseri lighthouse',G:'jatayupara chadayamangalam',H:'pazhavangady',N:'shankhumugham sangumugham matsya kanyaka',R:'thiruvananthapuram sree chitra art gallery natural history kerala museum',AF:'thiruvananthapuram animals',AG:'kanakakkunnu',AH:'kizhakke kotta bus stand',AP:'padmanabha theertham padmatheertha tank kulam padmanabhaswamy',AI:'attukal bhagavathy',AJ:'palayam bazaar',AK:'priyadarshini science technology museum',AL:'aakkulam lake boat',AM:'fishing harbor marine aquarium sagarika port',AN:'kurakkanni helipad cafe walk',AO:'perumkulam',O:'',V:'varkala beach',AC:'thiruparappu waterfall',AA:'neyyar',AE:'perumathura beach'};
@@ -1143,6 +1147,27 @@ qi.onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!rows.length)retu
 res.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.w){qi.value=b.dataset.w;show();res.scrollTop=0}else if(b.dataset.n)use(rows[+b.dataset.n]);else if(b.dataset.a)use(rows[+b.dataset.a],true);else if(b.dataset.r){const n=b.dataset.r;toggle(rows[+n].k);show();const f=res.querySelector(`[data-a="${n}"]`);f&&f.focus({preventScroll:true})}else if(b.classList.contains('net'))online()};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.find')&&fd.classList.contains('on'))closeFind()});
 
+// ---- open the map where it was left
+let ready=false,saveT=0,resume=null;
+function save(){clearTimeout(saveT);saveT=0;if(!ready)return;const c=tgt||cam;
+ try{localStorage.setItem('kerala-map-state',JSON.stringify({day,opt,pick,guide,i,u:playing||u>0?1:0,focus,found,spot,follow,snap:snapAt,det,trail,listTop,listAt,top:sd.scrollTop,cam:[c.x,c.y,c.z],size:[W,H],
+  open:[...open],openH:[...openH],openI:[...openI],openL:[...openL],extra:[...new Set([focus,found,spot,det,...trail])].filter(k=>k&&S[k]&&S[k].x).map(k=>[k,S[k].name,S[k].at,S[k].note])}))}catch(e){}}
+function saveSoon(){if(!saveT)saveT=setTimeout(save,300)}
+for(const e of ['click','pointerup','scroll','toggle','keyup'])document.addEventListener(e,saveSoon,{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save()});addEventListener('pagehide',save);
+function load(){let s;try{s=JSON.parse(localStorage.getItem('kerala-map-state'))}catch(e){}if(!s||!Array.isArray(s.cam)||!s.cam.every(Number.isFinite))return;
+ for(const [k,name,at,note] of s.extra||[])if(Array.isArray(at)&&at.every(Number.isFinite))place(String(k),String(name),at,String(note||''));
+ const at=k=>k!==null&&S[k]?k:null,info=k=>k&&GD[k]&&(k[0]==='#'||S[k])?k:null,fill=(set,a,ok)=>{if(!Array.isArray(a))return;set.clear();for(const k of a)if(ok(k))set.add(k)};
+ pick=!!s.pick;guide=!pick&&!!s.guide;day=!pick&&!guide&&days[s.day]?s.day:0;opt=!!s.opt;build();seq();
+ i=legs[s.i]?s.i:0;u=legs[s.i]&&s.u?1:0;focus=at(s.focus);found=at(s.found);spot=at(s.spot);follow=s.follow!==false;
+ snapAt=['peek','half','full'].includes(s.snap)?s.snap:'peek';listAt=s.listAt==='half'?'half':'peek';listTop=+s.listTop||0;
+ fill(open,s.open,k=>k>0&&k<6);fill(openH,s.openH,k=>days[k]);fill(openI,s.openI,k=>GD['#'+k]);fill(openL,s.openL,k=>G[k]&&window.SUB[k]);
+ det=info(s.det);if(det){trail=(s.trail||[]).filter(info);try{history.state?history.replaceState({det:1},''):history.pushState({det:1},'');detPushed=true}catch(e){}}
+ resume=s}
+function putBack(){const s=resume;resume=null;cam={x:s.cam[0],y:s.cam[1],z:Math.min(6.2,Math.max(-3,s.cam[2]))};tgt=null;
+ if(follow&&s.size&&(s.size[0]!==W||s.size[1]!==H)){refit();if(tgt){cam=tgt;tgt=null}}      // another screen size: frame the same thing again
+ sd.scrollTop=+s.top||0}
+try{load()}catch(e){resume=det=focus=found=spot=null;trail=[];pick=guide=opt=false;day=i=u=0;follow=true;snapAt='peek';seq()}        // damaged data: start fresh
 build();place2();side();status();size.observe(box);
 }
 </script>
